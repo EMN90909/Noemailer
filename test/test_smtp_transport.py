@@ -54,6 +54,7 @@ class SMTPTests(unittest.TestCase):
         self.assertEqual(c.ehlo.call_count, 2)
     def test_no_downgrade(self):
         c = self.client()
+        c.has_extn.side_effect = None
         c.has_extn.return_value = False
         with patch("smtp_transport.smtplib.SMTP", return_value=c):
             with self.assertRaises(DeliveryError):

@@ -10,7 +10,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
 from dkim_signer import sign
 from smtp_transport import compose
 
-@unittest.skipUnless(importlib.util.find_spec("dkim") and shutil.which("openssl"),
+def _has_dkimpy():
+    spec = importlib.util.find_spec("dkim")
+    if spec is None:
+        return False
+    import dkim
+    return callable(getattr(dkim, "sign", None))
+
+@unittest.skipUnless(_has_dkimpy() and shutil.which("openssl"),
                      "dkimpy and openssl required")
 class DKIMTests(unittest.TestCase):
     def test_sign_verify_and_tamper(self):

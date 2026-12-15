@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoeMailer — Full-Stack Mailer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-hover: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 340px 1fr;
+      flex: 1;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--panel-hover);
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #475569; }
+    .btn-primary { background: var(--accent); margin-bottom: 8px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.35); }
+    .nav-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .nav-item.active, .nav-item:hover { background: var(--panel-hover); color: var(--text); }
+    .list-pane {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      background: #131c2e;
+    }
+    .list-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .list-header input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .msg-item {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .msg-item:hover { background: var(--panel); }
+    .msg-item.active { background: var(--panel-hover); }
+    .msg-item.unread .msg-subject { font-weight: 700; color: #fff; }
+    .msg-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .msg-subject { font-size: 0.92rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg-snippet { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .detail-pane {
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .empty { color: var(--muted); margin: auto; text-align: center; }
+    .detail-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    .detail-subject { font-size: 1.35rem; font-weight: 700; margin-bottom: 10px; }
+    .detail-meta { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+    .detail-body { white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+      display: none; align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 540px;
+      max-width: 95vw;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { font-size: 1.1rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.8rem; color: var(--muted); }
+    .field input, .field textarea {
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .field textarea { min-height: 140px; resize: vertical; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--panel); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 8px; font-size: 0.85rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>NoeMailer</span>
+      <span class="badge" id="status-badge">Connected</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" onclick="simulateInbound()">Simulate Inbound</button>
+      <button class="btn" onclick="loadMessages()">Refresh</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="btn btn-primary" onclick="openCompose()">+ Compose</button>
+      <div class="nav-item active" data-folder="inbox" onclick="selectFolder('inbox', this)">
+        <span>Inbox</span><span id="count-inbox">0</span>
+      </div>
+      <div class="nav-item" data-folder="sent" onclick="selectFolder('sent', this)">
+        <span>Sent</span><span id="count-sent">0</span>
+      </div>
+      <div class="nav-item" data-folder="all" onclick="selectFolder('all', this)">
+        <span>All Mail</span><span id="count-all">0</span>
+      </div>
+    </aside>
+
+    <section class="list-pane">
+      <div class="list-header">
+        <input id="search-input" type="text" placeholder="Search subject or sender..." oninput="renderList()" />
+      </div>
+      <div id="message-list"></div>
+    </section>
+
+    <main class="detail-pane" id="detail-pane">
+      <div class="empty">Select a message to read or click Compose to send a new email.</div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="compose-modal">
+    <form class="modal" onsubmit="sendEmail(event)">
+      <h2>New Message</h2>
+      <div class="field">
+        <label>From</label>
+        <input id="c-from" type="email" value="you@noemailer.local" required />
+      </div>
+      <div class="field">
+        <label>To (comma-separated)</label>
+        <input id="c-to" type="text" placeholder="recipient@example.com" required />
+      </div>
+      <div class="field">
+        <label>Subject</label>
+        <input id="c-subject" type="text" placeholder="Subject" required />
+      </div>
+      <div class="field">
+        <label>Message</label>
+        <textarea id="c-text" placeholder="Write your message..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeCompose()">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="margin-bottom:0;">Send</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentFolder = "inbox";
+    let messages = [];
+    let selectedId = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3000);
+    }
+
+    function selectFolder(folder, el) {
+      currentFolder = folder;
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      el.classList.add("active");
+      selectedId = null;
+      loadMessages();
+    }
+
+    async function loadMessages() {
+      const [listRes, healthRes] = await Promise.all([
+        fetch(`/api/messages?folder=${encodeURIComponent(currentFolder)}`),
+        fetch("/api/health")
+      ]);
+      const listData = await listRes.json();
+      const healthData = await healthRes.json();
+      messages = listData.messages || [];
+      const stats = healthData.stats || {};
+      const inboxTotal = (stats.inbox && stats.inbox.total) || 0;
+      const sentTotal = (stats.sent && stats.sent.total) || 0;
+      document.getElementById("count-inbox").textContent = inboxTotal;
+      document.getElementById("count-sent").textContent = sentTotal;
+      document.getElementById("count-all").textContent = inboxTotal + sentTotal;
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById("search-input").value.toLowerCase();
+      const filtered = messages.filter(m =>
+        (m.subject || "").toLowerCase().includes(q) ||
+        (m.sender || "").toLowerCase().includes(q)
+      );
+      const container = document.getElementById("message-list");
+      if (!filtered.length) {
+        container.innerHTML = `<div style="padding:20px;color:var(--muted);text-align:center;">No messages</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(m => `
+        <div class="msg-item ${m.is_read ? "" : "unread"} ${m.id === selectedId ? "active" : ""}" onclick="openMessage('${m.id}')">
+          <div class="msg-top">
+            <span>${escapeHtml(m.sender)}</span>
+            <span>${new Date(m.created_at * 1000).toLocaleTimeString()}</span>
+          </div>
+          <div class="msg-subject">${escapeHtml(m.subject || "(no subject)")}</div>
+          <div class="msg-snippet">${escapeHtml(m.text || "")}</div>
+        </div>
+      `).join("");
+    }
+
+    async function openMessage(id) {
+      selectedId = id;
+      const m = messages.find(x => x.id === id);
+      if (!m) return;
+      if (!m.is_read) {
+        await fetch(`/api/messages/${id}/read`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_read: true })
+        });
+        m.is_read = true;
+      }
+      renderList();
+      document.getElementById("detail-pane").innerHTML = `
+        <div class="detail-header">
+          <div class="detail-subject">${escapeHtml(m.subject || "(no subject)")}</div>
+          <div class="detail-meta">
+            <div><strong>From:</strong> ${escapeHtml(m.sender)}</div>
+            <div><strong>To:</strong> ${escapeHtml((m.recipients || []).join(", "))}</div>
+            <div><strong>Status:</strong> ${escapeHtml(m.status)}</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn btn-danger" onclick="deleteMessage('${m.id}')">Delete</button>
+          </div>
+        </div>
+        <div class="detail-body">${escapeHtml(m.text || m.html || "")}</div>
+      `;
+    }
+
+    async function deleteMessage(id) {
+      await fetch(`/api/messages/${id}`, { method: "DELETE" });
+      selectedId = null;
+      document.getElementById("detail-pane").innerHTML = `<div class="empty">Message deleted.</div>`;
+      showToast("Message deleted");
+      loadMessages();
+    }
+
+    function openCompose() { document.getElementById("compose-modal").classList.add("open"); }
+    function closeCompose() { document.getElementById("compose-modal").classList.remove("open"); }
+
+    async function sendEmail(e) {
+      e.preventDefault();
+      const payload = {
+        from: document.getElementById("c-from").value,
+        to: document.getElementById("c-to").value,
+        subject: document.getElementById("c-subject").value,
+        text: document.getElementById("c-text").value
+      };
+      const res = await fetch("/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("Error: " + (data.error || "Failed to send"));
+        return;
+      }
+      closeCompose();
+      document.getElementById("c-to").value = "";
+      document.getElementById("c-subject").value = "";
+      document.getElementById("c-text").value = "";
+      showToast("Message sent");
+      loadMessages();
+    }
+
+    async function simulateInbound() {
+      await fetch("/api/inbox/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: "alerts@noemailer.local",
+          to: "you@noemailer.local",
+          subject: "Inbound Test Message",
+          text: "This is a simulated inbound message delivered to your NoeMailer inbox."
+        })
+      });
+      showToast("Inbound message received");
+      loadMessages();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    loadMessages();
+  </script>
+</body>
+</html>
